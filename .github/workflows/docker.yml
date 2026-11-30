@@ -5,7 +5,7 @@ name: Image Docker
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'demarrer.bat', '.env.example', 'portainer-stack.yml']
+    paths-ignore: ['**.md', 'demarrer.bat', '.env.example', 'docker-compose.yml']
   workflow_dispatch:
 
 permissions:

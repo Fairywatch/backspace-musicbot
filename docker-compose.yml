@@ -1,11 +1,34 @@
+# Bot musique Backspace — fichier unique pour Portainer et pour Docker en ligne de commande.
+#
+# Portainer : Stacks → Add stack → "Repository" (ce dépôt GitHub) ou "Web editor" (coller ce fichier),
+#   puis ajouter BACKSPACE_URL, BOT_USERNAME et BOT_PASSWORD dans "Environment variables".
+# Ligne de commande : mettre ces valeurs dans un fichier .env à côté de ce fichier, puis `docker compose up -d`.
+#
+# Mettre à jour : Portainer → "Update the stack" (ou "Pull and redeploy") ; en ligne de commande, `docker compose up -d`.
+# L'image est retéléchargée à chaque fois (pull_policy: always).
 services:
   musicbot:
-    build: .
+    image: ghcr.io/fairywatch/backspace-musicbot:latest
+    pull_policy: always
     container_name: backspace-musicbot
-    env_file: .env
     restart: unless-stopped
     init: true
-    # Si YouTube demande une vérification anti-bot, dépose un cookies.txt à côté de ce fichier,
-    # décommente les 2 lignes ci-dessous et mets YTDLP_EXTRA_ARGS=--cookies /app/cookies.txt dans .env
+    environment:
+      BACKSPACE_URL: ${BACKSPACE_URL:?Ajoute la variable BACKSPACE_URL (adresse du serveur Backspace)}
+      BOT_USERNAME: ${BOT_USERNAME:?Ajoute la variable BOT_USERNAME (identifiant du compte du bot)}
+      BOT_PASSWORD: ${BOT_PASSWORD:?Ajoute la variable BOT_PASSWORD (mot de passe du compte du bot)}
+      COMMAND_PREFIX: ${COMMAND_PREFIX:-!}
+      DEFAULT_VOLUME: ${DEFAULT_VOLUME:-50}
+      AUDIO_BITRATE_KBPS: ${AUDIO_BITRATE_KBPS:-192}
+      NORMALIZE_VOLUME: ${NORMALIZE_VOLUME:-true}
+      COMMAND_CHANNELS: ${COMMAND_CHANNELS:-}
+      MAX_PLAYLIST_TRACKS: ${MAX_PLAYLIST_TRACKS:-100}
+      MAX_QUEUE_SIZE: ${MAX_QUEUE_SIZE:-500}
+      IDLE_LEAVE_SECONDS: ${IDLE_LEAVE_SECONDS:-180}
+      ALONE_LEAVE_SECONDS: ${ALONE_LEAVE_SECONDS:-60}
+      YTDLP_EXTRA_ARGS: ${YTDLP_EXTRA_ARGS:-}
+      DEBUG: ${DEBUG:-}
+    # Si YouTube demande une vérification anti-bot : déposer un cookies.txt à côté de ce fichier,
+    # décommenter les 2 lignes ci-dessous et mettre YTDLP_EXTRA_ARGS=--cookies /app/cookies.txt
     # volumes:
     #   - ./cookies.txt:/app/cookies.txt:ro

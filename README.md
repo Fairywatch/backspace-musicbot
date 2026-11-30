@@ -103,19 +103,25 @@ Machines acceptées : Linux x86_64 ou ARM 64 bits (ex. Raspberry Pi 4/5 avec un 
 
 ### Avec Portainer
 
-1. *Stacks → Add stack*, nom `musicbot`, *Web editor* : colle le contenu de [`portainer-stack.yml`](portainer-stack.yml).
+1. *Stacks → Add stack*, nom `musicbot`, puis au choix :
+   - *Repository* : URL `https://github.com/Fairywatch/backspace-musicbot`, *Compose path* `docker-compose.yml` ;
+   - ou *Web editor* : colle le contenu de [`docker-compose.yml`](docker-compose.yml).
 2. *Environment variables* : ajoute `BACKSPACE_URL`, `BOT_USERNAME` et `BOT_PASSWORD` (les valeurs de ton `.env`).
+   Pas besoin de fichier `.env` sur le serveur.
 3. *Deploy the stack*.
 
-**Mettre à jour** : *Stacks → musicbot → Editor → Update the stack*. La dernière image est retéléchargée.
+**Mettre à jour** : *Stacks → musicbot → Update the stack* (ou *Pull and redeploy* avec *Repository*).
+La dernière image est retéléchargée.
+
+⚠️ S'il existe déjà une ancienne stack du bot, supprime-la d'abord : sinon le nom de conteneur
+`backspace-musicbot` est déjà pris, et deux bots se connecteraient avec le même compte.
 
 <details>
 <summary>Mises à jour 100 % automatiques (optionnel)</summary>
 
 Il faut que le Portainer soit joignable depuis Internet.
 
-1. Crée la stack avec *Repository* au lieu de *Web editor* : URL `https://github.com/Fairywatch/backspace-musicbot`,
-   *Compose path* `portainer-stack.yml`, mêmes variables d'environnement.
+1. Crée la stack avec *Repository* (voir ci-dessus).
 2. Active *GitOps updates*, mécanisme *Webhook*, et copie l'URL du webhook.
 3. Sur GitHub : *Settings → Secrets and variables → Actions → New repository secret*,
    nom `PORTAINER_WEBHOOK`, valeur = l'URL copiée.
@@ -129,11 +135,11 @@ Ensuite, dès que GitHub a fini de fabriquer une nouvelle image, il prévient Po
 git clone https://github.com/Fairywatch/backspace-musicbot.git
 cd backspace-musicbot
 cp .env.example .env          # puis remplis-le
-docker compose up -d --build
+docker compose up -d
 docker compose logs -f        # pour voir ce que fait le bot (Ctrl+C pour quitter les logs)
 ```
 
-**Mettre à jour** : `git pull && docker compose up -d --build`.
+**Mettre à jour** : `git pull && docker compose up -d` (la dernière image est retéléchargée).
 
 Le bot redémarre tout seul avec le serveur (`restart: unless-stopped`) et met yt-dlp à jour à chaque démarrage.
 
