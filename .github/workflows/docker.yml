@@ -1,0 +1,60 @@
+# Fabrique l'image Docker du bot à chaque modification poussée sur GitHub
+# et la publie sur ghcr.io/<propriétaire>/backspace-musicbot (Linux x86_64 + ARM 64 bits).
+name: Image Docker
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'demarrer.bat', '.env.example', 'portainer-stack.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: image-docker
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    env:
+      # Optionnel : URL du webhook Portainer, pour que le serveur se mette à jour tout seul.
+      PORTAINER_WEBHOOK: ${{ secrets.PORTAINER_WEBHOOK }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Nom de l'image (en minuscules)
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/backspace-musicbot" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value=latest
+            type=sha,format=short
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Prévenir Portainer
+        if: env.PORTAINER_WEBHOOK != ''
+        run: curl -fsS -X POST "$PORTAINER_WEBHOOK"
