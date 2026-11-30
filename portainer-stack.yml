@@ -1,0 +1,27 @@
+# Stack Portainer du bot musique (Stacks → Add stack → Web editor → coller ce fichier).
+# L'image est fabriquée automatiquement par GitHub à chaque mise à jour du code.
+# Les valeurs ${...} viennent de la section "Environment variables" de la stack
+# (au minimum BACKSPACE_URL, BOT_USERNAME et BOT_PASSWORD).
+#
+# Mettre à jour le bot : Stacks → musicbot → Editor → "Update the stack".
+# (pull_policy: always fait retélécharger la dernière image à chaque fois.)
+services:
+  musicbot:
+    image: ghcr.io/fairywatch/backspace-musicbot:latest
+    pull_policy: always
+    container_name: backspace-musicbot
+    restart: unless-stopped
+    init: true
+    environment:
+      BACKSPACE_URL: ${BACKSPACE_URL}
+      BOT_USERNAME: ${BOT_USERNAME}
+      BOT_PASSWORD: ${BOT_PASSWORD}
+      COMMAND_PREFIX: ${COMMAND_PREFIX:-!}
+      DEFAULT_VOLUME: ${DEFAULT_VOLUME:-50}
+      AUDIO_BITRATE_KBPS: ${AUDIO_BITRATE_KBPS:-192}
+      NORMALIZE_VOLUME: ${NORMALIZE_VOLUME:-true}
+      COMMAND_CHANNELS: ${COMMAND_CHANNELS:-}
+      MAX_PLAYLIST_TRACKS: ${MAX_PLAYLIST_TRACKS:-100}
+      IDLE_LEAVE_SECONDS: ${IDLE_LEAVE_SECONDS:-180}
+      ALONE_LEAVE_SECONDS: ${ALONE_LEAVE_SECONDS:-60}
+      YTDLP_EXTRA_ARGS: ${YTDLP_EXTRA_ARGS:-}

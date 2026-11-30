@@ -1,0 +1,6 @@
+node_modules/
+.env
+cookies.txt
+*.log
+*.zip
+*.tar

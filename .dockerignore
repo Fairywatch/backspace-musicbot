@@ -1,0 +1,10 @@
+node_modules
+.env
+.git
+*.log
+*.zip
+*.tar
+cookies.txt
+demarrer.bat
+.github
+.gitattributes

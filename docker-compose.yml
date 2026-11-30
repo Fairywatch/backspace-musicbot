@@ -1,0 +1,11 @@
+services:
+  musicbot:
+    build: .
+    container_name: backspace-musicbot
+    env_file: .env
+    restart: unless-stopped
+    init: true
+    # Si YouTube demande une vérification anti-bot, dépose un cookies.txt à côté de ce fichier,
+    # décommente les 2 lignes ci-dessous et mets YTDLP_EXTRA_ARGS=--cookies /app/cookies.txt dans .env
+    # volumes:
+    #   - ./cookies.txt:/app/cookies.txt:ro
