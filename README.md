@@ -152,10 +152,8 @@ vocale par compte). N'utilise donc pas le compte du bot ailleurs en même temps.
 
 - **« Il manque BOT_PASSWORD »** : remplis le fichier `.env`.
 - **« Connexion refusée par Backspace (401) »** : mauvais identifiant ou mot de passe dans `.env`.
-- **« YouTube demande une vérification anti-bot »** : ça arrive surtout depuis un serveur.
-  Exporte les cookies YouTube d'un navigateur connecté (extension « Get cookies.txt LOCALLY »)
-  dans un fichier `cookies.txt` à côté du bot, puis mets `YTDLP_EXTRA_ARGS=--cookies cookies.txt` dans `.env`
-  (avec Docker : voir les lignes commentées dans `docker-compose.yml`). Utilise de préférence un compte Google secondaire.
+- **« YouTube demande une vérification anti-bot »** : ça arrive surtout depuis un serveur. Il faut donner au bot
+  des cookies YouTube : voir [Cookies YouTube](#cookies-youtube) ci-dessous.
 - **Un titre ne se lance plus du tout** : YouTube change souvent, il faut mettre yt-dlp à jour :
   `winget upgrade yt-dlp.yt-dlp` sur Windows ; avec Docker, redémarre simplement le conteneur.
 - **Le bot rejoint le vocal mais on n'entend rien** : vérifie qu'il a le droit **Parler** dans ce salon.
@@ -166,6 +164,35 @@ vocale par compte). N'utilise donc pas le compte du bot ailleurs en même temps.
   et Spotify peut en montrer moins pour les très grosses playlists. Les playlists privées ne sont pas lisibles :
   rends-la publique.
 - Pour plus de détails dans la console : lance avec la variable `DEBUG=1`.
+
+## Cookies YouTube
+
+À faire **seulement** si le bot affiche « YouTube demande une vérification anti-bot ».
+Un fichier de cookies donne accès au compte Google qui l'a créé : utilise un **compte Google secondaire**,
+envoie le fichier en privé, et ne le mets jamais sur GitHub (il est exclu automatiquement).
+
+**1. Exporter les cookies** (depuis n'importe quel PC, pas forcément le serveur) :
+
+1. Installe l'extension « Get cookies.txt LOCALLY » et autorise-la en navigation privée.
+2. Ouvre une fenêtre de navigation privée et connecte-toi à YouTube avec le compte secondaire.
+3. Ouvre un nouvel onglet, ferme celui de YouTube, puis va sur `https://www.youtube.com/robots.txt`.
+4. Exporte les cookies de youtube.com avec l'extension (format Netscape) : tu obtiens `cookies.txt`.
+5. Ferme la fenêtre privée tout de suite, sans retourner sur YouTube : sinon YouTube renouvelle
+   les cookies et ceux du fichier ne marchent plus.
+
+**2. Les donner au bot** :
+
+- **Sur un PC** : dépose `cookies.txt` dans le dossier du bot et relance-le. Il est détecté tout seul.
+- **Sur le serveur** : copie `cookies.txt` sur le serveur, par exemple dans `/opt/musicbot/cookies.txt`
+  (lisible par tous : `chmod 644`). Dans la stack, décommente les 2 dernières lignes et mets ce chemin :
+  ```yaml
+      volumes:
+        - /opt/musicbot/cookies.txt:/app/cookies.txt:ro
+  ```
+  puis *Update the stack*. Au démarrage, les logs du bot affichent « Cookies YouTube utilisés ».
+
+Quand les cookies expirent, le bot le dit (« … malgré les cookies : ils ont sans doute expiré ») :
+refais l'étape 1, remplace le fichier et redémarre le bot.
 
 ## Organisation du code
 

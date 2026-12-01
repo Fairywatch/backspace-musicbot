@@ -28,7 +28,7 @@ services:
       ALONE_LEAVE_SECONDS: ${ALONE_LEAVE_SECONDS:-60}
       YTDLP_EXTRA_ARGS: ${YTDLP_EXTRA_ARGS:-}
       DEBUG: ${DEBUG:-}
-    # Si YouTube demande une vérification anti-bot : déposer un cookies.txt à côté de ce fichier,
-    # décommenter les 2 lignes ci-dessous et mettre YTDLP_EXTRA_ARGS=--cookies /app/cookies.txt
+    # Cookies YouTube, seulement si YouTube demande une vérification anti-bot (voir README, « Cookies YouTube ») :
+    # copier cookies.txt sur le serveur, puis décommenter les 2 lignes ci-dessous en mettant son chemin complet.
     # volumes:
-    #   - ./cookies.txt:/app/cookies.txt:ro
+    #   - /opt/musicbot/cookies.txt:/app/cookies.txt:ro

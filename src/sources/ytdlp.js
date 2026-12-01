@@ -1,4 +1,7 @@
 import { execFile, spawn } from 'node:child_process';
+import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { UserError } from '../log.js';
 
 // yt-dlp sert à chercher sur YouTube et à télécharger le son (YouTube, SoundCloud, etc.).
@@ -6,10 +9,72 @@ import { UserError } from '../log.js';
 // player_client=default,-tv_samsung : ce client impose d'« attendre la pub » (~6 s) avant de
 // servir le son ; sans lui le premier son arrive ~6 s plus tôt. YTDLP_EXTRA_ARGS peut le remplacer.
 
-let settings = { path: 'yt-dlp', extraArgs: [] };
+let settings = { path: 'yt-dlp', extraArgs: [], cookies: null };
+let cookieSeq = 0;
+const COOKIE_PREFIX = 'musicbot-cookies-';
 
-export function configureYtdlp(path, extraArgs = []) {
-  settings = { path, extraArgs };
+/**
+ * Règle yt-dlp. cookiesFile : fichier cookies.txt (format Netscape) pour YouTube, ou null.
+ * Retourne null sans cookies, sinon { ok, message } à afficher au démarrage.
+ */
+export function configureYtdlp(path, extraArgs = [], cookiesFile = null) {
+  settings = { path, extraArgs, cookies: null };
+  removeOldCookieCopies();
+  if (!cookiesFile) return null;
+  try {
+    const content = readFileSync(cookiesFile, 'utf8').replace(/^﻿/, '');
+    if (!/#( Netscape)? HTTP Cookie File/.test(content.split(/\r?\n/, 1)[0])) {
+      return { ok: false, message: `${cookiesFile} n'est pas un fichier cookies.txt au format Netscape : cookies ignorés.` };
+    }
+    settings.cookies = content;
+    return { ok: true, message: `Cookies YouTube utilisés : ${cookiesFile}` };
+  } catch (err) {
+    const why =
+      err.code === 'EISDIR'
+        ? "c'est un dossier et pas un fichier (vérifie le chemin du volume Docker)"
+        : (err.code ?? err.message);
+    return { ok: false, message: `Impossible de lire ${cookiesFile} : ${why}. Cookies ignorés.` };
+  }
+}
+
+/**
+ * Copie privée des cookies pour un appel de yt-dlp. yt-dlp réécrit le fichier de cookies en quittant :
+ * il plante si le fichier est en lecture seule (volume Docker « :ro ») et deux appels simultanés
+ * se marcheraient dessus. Chaque appel a donc sa copie, supprimée à la fin.
+ */
+function cookieArgs() {
+  const none = { args: [], cleanup: () => {} };
+  if (!settings.cookies) return none;
+  const file = join(tmpdir(), `${COOKIE_PREFIX}${process.pid}-${++cookieSeq}.txt`);
+  try {
+    writeFileSync(file, settings.cookies, { mode: 0o600 });
+  } catch {
+    return none;
+  }
+  let cleaned = false;
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    try {
+      rmSync(file, { force: true });
+    } catch {
+      /* déjà supprimé ou verrouillé : removeOldCookieCopies s'en chargera au prochain démarrage */
+    }
+  };
+  return { args: ['--cookies', file], cleanup };
+}
+
+/** Supprime les copies de cookies laissées par une exécution précédente du bot (arrêt brutal). */
+function removeOldCookieCopies() {
+  try {
+    for (const name of readdirSync(tmpdir())) {
+      if (name.startsWith(COOKIE_PREFIX) && !name.startsWith(`${COOKIE_PREFIX}${process.pid}-`)) {
+        rmSync(join(tmpdir(), name), { force: true });
+      }
+    }
+  } catch {
+    /* rien de grave */
+  }
 }
 
 const env = () => ({ ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' });
@@ -30,7 +95,11 @@ export function explainYtdlpError(stderr) {
       .filter(Boolean)
       .reverse()
       .find((l) => l.startsWith('ERROR')) ?? stderr.trim().split(/\r?\n/).pop() ?? '';
-  if (/Sign in to confirm/i.test(line)) return 'YouTube demande une vérification anti-bot (voir README : cookies).';
+  if (/Sign in to confirm/i.test(line)) {
+    return settings.cookies
+      ? 'YouTube demande une vérification anti-bot malgré les cookies : ils ont sans doute expiré, il faut les réexporter (voir README).'
+      : 'YouTube demande une vérification anti-bot : il faut donner des cookies YouTube au bot (voir README).';
+  }
   if (/age/i.test(line) && /confirm|restricted/i.test(line)) return 'vidéo soumise à une limite d’âge.';
   if (/unavailable|not available|removed|private|HTTP Error 404/i.test(line)) {
     return 'titre indisponible (supprimé, privé ou bloqué dans ce pays).';
@@ -41,11 +110,13 @@ export function explainYtdlpError(stderr) {
 
 function run(args, timeoutMs = 60_000) {
   return new Promise((resolve, reject) => {
+    const cookies = cookieArgs();
     execFile(
       settings.path,
-      [...baseArgs(), ...args],
+      [...baseArgs(), ...cookies.args, ...args],
       { env: env(), timeout: timeoutMs, maxBuffer: 32 * 1024 * 1024, windowsHide: true, encoding: 'utf8' },
       (err, stdout, stderr) => {
+        cookies.cleanup();
         if (err) {
           if (err.code === 'ENOENT') {
             reject(new Error(`yt-dlp introuvable ("${settings.path}"). Installe-le ou règle YTDLP_PATH dans .env.`));
@@ -118,11 +189,15 @@ export async function inspectUrl(url, maxEntries) {
 
 /** Lance le téléchargement du son ; les données arrivent sur stdout. */
 export function spawnDownload(url) {
-  return spawn(settings.path, [...baseArgs(), '-f', 'bestaudio/best', '--no-playlist', '--quiet', '-o', '-', url], {
-    env: env(),
-    stdio: ['ignore', 'pipe', 'pipe'],
-    windowsHide: true,
-  });
+  const cookies = cookieArgs();
+  const proc = spawn(
+    settings.path,
+    [...baseArgs(), ...cookies.args, '-f', 'bestaudio/best', '--no-playlist', '--quiet', '-o', '-', url],
+    { env: env(), stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true },
+  );
+  proc.once('close', cookies.cleanup);
+  proc.once('error', cookies.cleanup);
+  return proc;
 }
 
 export async function ytdlpVersion() {

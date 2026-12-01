@@ -23,7 +23,9 @@ try {
 }
 
 console.log('\n2. Outils');
-configureYtdlp(config.ytdlpPath, config.ytdlpExtraArgs);
+const cookies = configureYtdlp(config.ytdlpPath, config.ytdlpExtraArgs, config.cookiesFile);
+if (cookies?.ok) ok(cookies.message);
+else if (cookies) ko(cookies.message);
 try {
   ok(`yt-dlp ${await ytdlpVersion()}`);
 } catch (err) {

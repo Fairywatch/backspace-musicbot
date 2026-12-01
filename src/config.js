@@ -1,5 +1,5 @@
 import { existsSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 /** Sous Windows, retrouve yt-dlp installé par winget même si le PATH du terminal n'est pas à jour. */
 function findWingetYtdlp() {
@@ -17,6 +17,13 @@ function findWingetYtdlp() {
     /* pas de dossier winget */
   }
   return null;
+}
+
+/** Cookies YouTube : COOKIES_FILE, sinon un cookies.txt posé à côté du bot (/app/cookies.txt avec Docker). */
+function findCookiesFile() {
+  const configured = process.env.COOKIES_FILE?.trim();
+  if (configured) return resolve(configured);
+  return existsSync('cookies.txt') ? resolve('cookies.txt') : null;
 }
 
 function int(name, fallback, min, max) {
@@ -61,6 +68,7 @@ export function loadConfig() {
     commandChannels: list('COMMAND_CHANNELS'),
     ytdlpPath: process.env.YTDLP_PATH?.trim() || findWingetYtdlp() || 'yt-dlp',
     ytdlpExtraArgs: (process.env.YTDLP_EXTRA_ARGS ?? '').split(/\s+/).filter(Boolean),
+    cookiesFile: findCookiesFile(),
     ffmpegPath: process.env.FFMPEG_PATH?.trim() || 'ffmpeg',
   };
 }

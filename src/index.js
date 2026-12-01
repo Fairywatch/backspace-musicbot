@@ -16,7 +16,9 @@ try {
 }
 
 // ─── Vérification des outils ───────────────────────────────────────────────
-configureYtdlp(config.ytdlpPath, config.ytdlpExtraArgs);
+const cookies = configureYtdlp(config.ytdlpPath, config.ytdlpExtraArgs, config.cookiesFile);
+if (cookies?.ok) log.info(cookies.message);
+else if (cookies) log.warn(cookies.message);
 try {
   log.info(`yt-dlp ${await ytdlpVersion()}`);
 } catch (err) {
